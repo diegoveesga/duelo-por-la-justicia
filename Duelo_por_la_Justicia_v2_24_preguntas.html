@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Duelo por la Justicia</title>
+<style>
+:root{
+  --bg:#f5f7fa;--surface:#ffffff;--ink:#1f2937;--muted:#667085;--line:#d9e0e8;
+  --accent:#1f4e79;--gold:#b8892d;--good:#2e7d32;--bad:#a12c2c;
+  --shadow:0 16px 40px rgba(15,23,42,.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--ink);background:
+  radial-gradient(circle at 15% 15%,rgba(47,111,159,.08),transparent 30%),
+  radial-gradient(circle at 85% 5%,rgba(184,137,45,.08),transparent 28%),var(--bg);
+  min-height:100vh;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.screen{display:none;min-height:100vh;padding:28px}
+.screen.active{display:block}
+.shell{max-width:1180px;margin:0 auto}
+.hero{min-height:calc(100vh - 56px);display:grid;place-items:center;text-align:center}
+.hero-card,.card{
+  background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)
+}
+.hero-card{width:min(760px,100%);padding:48px 32px}
+.card{padding:22px}
+.seal{
+  width:90px;height:90px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;
+  border:2px solid var(--gold);color:var(--gold);font-size:42px;background:#fffaf0
+}
+h1{font-size:clamp(36px,6vw,68px);margin:0 0 10px;letter-spacing:-.04em}
+h2{font-size:clamp(26px,4vw,42px);margin:0 0 12px}
+h3{margin:0 0 8px}
+p{line-height:1.55}
+.sub{font-size:clamp(17px,2.4vw,24px);color:var(--muted);margin-bottom:30px}
+.primary,.secondary,.ghost,.danger{
+  border:none;border-radius:14px;padding:13px 18px;font-weight:700;transition:.2s ease
+}
+.primary{background:var(--accent);color:#fff}
+.primary:hover{transform:translateY(-1px);background:#173d61}
+.secondary{background:#eaf1f7;color:var(--accent)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.danger{background:#fff0f0;color:var(--bad)}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.center{justify-content:center}
+.form-grid,.config-box,.answer-panels,.feedback-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.form-grid{margin:24px 0}
+label{font-weight:700;display:block;margin-bottom:8px}
+input,select{
+  width:100%;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#fff;color:var(--ink)
+}
+.switch-line{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px}
+.switch-line input{width:auto}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;margin-bottom:18px}
+.score-card{
+  background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between
+}
+.score-number{font-size:28px;font-weight:900;color:var(--accent)}
+.score-name{font-weight:800}
+.round-pill{padding:10px 16px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:800}
+
+.scale-wrap{
+  position:relative;height:305px;overflow:hidden;background:linear-gradient(180deg,#fff,#f7fafc);
+  border:1px solid var(--line);border-radius:24px
+}
+.scale-stage{position:absolute;inset:0;display:grid;place-items:center}
+.scale{width:min(820px,86%);height:240px;position:relative}
+.scale-pillar{
+  position:absolute;left:50%;bottom:32px;transform:translateX(-50%);
+  width:22px;height:145px;border-radius:12px 12px 4px 4px;
+  background:linear-gradient(90deg,#805f20,#c69b44,#805f20)
+}
+.scale-base{
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+  width:170px;height:20px;border-radius:50%;background:linear-gradient(90deg,#74541b,#c4983f,#74541b)
+}
+.pivot{
+  position:absolute;left:50%;top:60px;transform:translateX(-50%);
+  width:34px;height:34px;border-radius:50%;background:#d9b45d;border:5px solid #7a5a20;z-index:5
+}
+.beam{
+  position:absolute;left:50%;top:72px;transform:translateX(-50%) rotate(0deg);
+  transform-origin:center;width:78%;height:12px;border-radius:999px;
+  background:linear-gradient(180deg,#b98a2e,#7d5d20);transition:transform .8s cubic-bezier(.22,.8,.24,1);z-index:3
+}
+.hanger{position:absolute;top:9px;width:2px;height:86px;background:#7d5d20}
+.hanger::after{
+  content:"";position:absolute;left:-64px;bottom:-20px;width:130px;height:34px;
+  border:3px solid #7d5d20;border-top:none;border-radius:0 0 70px 70px;background:#fff
+}
+.hanger.left{left:8%}.hanger.right{right:8%}
+.pan-label{
+  position:absolute;bottom:-48px;left:50%;transform:translateX(-50%);
+  width:160px;text-align:center;font-weight:900;color:var(--accent)
+}
+.scale-diff{
+  position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 12px;
+  font-size:13px;font-weight:800;color:var(--muted);z-index:10
+}
+.timer-wrap{display:flex;align-items:center;gap:14px;justify-content:center;margin:14px 0}
+.timer-ring{
+  --p:100;width:86px;height:86px;border-radius:50%;
+  background:conic-gradient(var(--accent) calc(var(--p)*1%),#dfe6ee 0);display:grid;place-items:center
+}
+.timer-inner{width:66px;height:66px;border-radius:50%;background:white;display:grid;place-items:center;font-size:28px;font-weight:900}
+.timer-ring.urgent{background:conic-gradient(var(--bad) calc(var(--p)*1%),#f0dada 0)}
+.q-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.tag{background:#eef4f8;color:var(--accent);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
+.tag.alt{background:#f8f1df;color:#7d5d20}
+.question{font-size:clamp(18px,2.4vw,26px);font-weight:800;line-height:1.35;margin:6px 0 18px}
+.options-preview{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview-opt{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fbfcfe;display:flex;gap:10px}
+.letter{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:900;flex:0 0 auto}
+.answer-status{color:var(--muted);font-size:14px;margin-bottom:12px}
+.answer-status.confirmed{color:var(--good);font-weight:800}
+.feedback{display:none;padding:20px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.feedback.show{display:block}
+.feedback-score{padding:12px;border-radius:12px;background:#f6f8fb;border:1px solid var(--line)}
+.optimal{font-weight:900;color:var(--good)}
+.toolbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.modal{
+  display:none;position:fixed;inset:0;background:rgba(15,23,42,.84);z-index:100;
+  align-items:center;justify-content:center;padding:20px
+}
+.modal.show{display:flex}
+.modal-card{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:24px}
+.modal-head{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:14px}
+.choice-list{display:grid;gap:10px;margin:18px 0}
+.choice{
+  text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px;
+  display:flex;gap:12px;align-items:flex-start
+}
+.choice.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,78,121,.12);background:#f1f7fb}
+.choice-letter{font-weight:900;color:var(--accent);min-width:24px}
+.small{font-size:13px;color:var(--muted)}
+.error{color:var(--bad);font-weight:800;margin-top:10px}
+.hidden{display:none!important}
+.result-card{text-align:center;padding:28px}
+.winner{font-size:clamp(30px,5vw,54px);font-weight:900;margin:8px 0}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+.stat strong{font-size:28px;display:block}
+@media(max-width:820px){
+  .screen{padding:16px}
+  .form-grid,.config-box,.answer-panels,.feedback-grid,.options-preview{grid-template-columns:1fr}
+  .topbar{grid-template-columns:1fr 1fr}
+  .round-pill{grid-column:1/-1;grid-row:1;text-align:center}
+  .result-grid{grid-template-columns:1fr 1fr}
+  .beam{width:84%}.scale{width:100%}
+}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen active">
+  <div class="hero">
+    <div class="hero-card">
+      <div class="seal">⚖</div>
+      <h1>Duelo por la Justicia</h1>
+      <div class="sub">Cada decisión inclina la balanza.</div>
+      <p>Dos personas o equipos compiten. Cada respuesta correcta suma <strong>1 punto</strong>; incorrecta o sin respuesta suma 0.</p>
+      <button class="primary" id="startBtn">Comenzar</button>
+    </div>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="shell">
+    <div class="card">
+      <h2>Configurar partida</h2>
+      <p class="small">El banco contiene 24 preguntas objetivas, seleccionadas al azar y sin repetición.</p>
+      <div class="form-grid">
+        <div>
+          <label>Participante / Equipo A</label>
+          <input id="nameA" placeholder="Ej. Equipo A">
+        </div>
+        <div>
+          <label>Participante / Equipo B</label>
+          <input id="nameB" placeholder="Ej. Equipo B">
+        </div>
+      </div>
+      <div class="config-box">
+        <div>
+          <label>Cantidad de preguntas</label>
+          <select id="roundCount"></select>
+        </div>
+        <div class="switch-line">
+          <input type="checkbox" id="freeMode">
+          <div><strong>Modo libre</strong><div class="small">Continúa hasta finalizar manualmente o agotar las 24.</div></div>
+        </div>
+      </div>
+      <div id="setupError" class="error"></div>
+      <div class="row" style="margin-top:22px">
+        <button class="ghost" id="backBtn">Volver</button>
+        <button class="primary" id="beginBtn">Iniciar duelo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div class="shell">
+    <div class="topbar">
+      <div class="score-card"><div><div class="score-name" id="scoreNameA"></div><div class="small">Puntos</div></div><div class="score-number" id="scoreA">0</div></div>
+      <div class="round-pill" id="roundLabel">Reto 1</div>
+      <div class="score-card"><div class="score-number" id="scoreB">0</div><div><div class="score-name" id="scoreNameB"></div><div class="small">Puntos</div></div></div>
+    </div>
+
+    <div class="scale-wrap">
+      <div class="scale-diff" id="scaleDiff">Balanza equilibrada</div>
+      <div class="scale-stage">
+        <div class="scale">
+          <div class="scale-pillar"></div><div class="scale-base"></div><div class="pivot"></div>
+          <div class="beam" id="beam">
+            <div class="hanger left"><div class="pan-label" id="panA"></div></div>
+            <div class="hanger right"><div class="pan-label" id="panB"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="timer-wrap">
+      <div class="timer-ring" id="timerRing"><div class="timer-inner" id="timerText">40</div></div>
+      <div><strong>Tiempo de decisión</strong><div class="small">Correcta = 1 · Incorrecta / sin respuesta = 0.</div></div>
+    </div>
+
+    <div class="card">
+      <div class="q-meta">
+        <span class="tag" id="qCategory"></span>
+        <span class="tag alt" id="qType"></span>
+        <span class="small" id="qProgress"></span>
+      </div>
+      <div class="question" id="questionText"></div>
+      <div class="options-preview" id="optionsPreview"></div>
+    </div>
+
+    <div class="answer-panels" id="answerPanels" style="margin-top:16px">
+      <div class="card">
+        <h3 id="panelNameA"></h3><div class="answer-status" id="statusA">Respuesta pendiente.</div>
+        <button class="secondary" id="answerA">Responder en privado</button>
+      </div>
+      <div class="card">
+        <h3 id="panelNameB"></h3><div class="answer-status" id="statusB">Respuesta pendiente.</div>
+        <button class="secondary" id="answerB">Responder en privado</button>
+      </div>
+    </div>
+
+    <div class="feedback" id="feedback" style="margin-top:16px">
+      <h3>Resultado de la ronda</h3>
+      <p>Respuesta correcta: <span class="optimal" id="correctAnswer"></span></p>
+      <div class="feedback-grid">
+        <div class="feedback-score"><strong id="feedbackNameA"></strong><div id="feedbackA"></div></div>
+        <div class="feedback-score"><strong id="feedbackNameB"></strong><div id="feedbackB"></div></div>
+      </div>
+      <p id="feedbackText"></p>
+      <div class="toolbar">
+        <button class="primary" id="nextBtn">Siguiente reto</button>
+        <button class="danger hidden" id="finishBtn">Finalizar partida</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="screen">
+  <div class="shell">
+    <div class="card result-card">
+      <div class="seal">⚖</div>
+      <div class="small">Resultado final</div>
+      <div class="winner" id="winnerText"></div>
+      <p id="winnerSub"></p>
+
+      <div class="scale-wrap" style="height:260px;margin:18px 0">
+        <div class="scale-diff" id="finalScaleDiff"></div>
+        <div class="scale-stage">
+          <div class="scale">
+            <div class="scale-pillar"></div><div class="scale-base"></div><div class="pivot"></div>
+            <div class="beam" id="finalBeam">
+              <div class="hanger left"><div class="pan-label" id="finalPanA"></div></div>
+              <div class="hanger right"><div class="pan-label" id="finalPanB"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="stat"><span id="statNameA"></span><strong id="statScoreA"></strong><span>puntos</span></div>
+        <div class="stat"><span id="statNameB"></span><strong id="statScoreB"></strong><span>puntos</span></div>
+        <div class="stat"><span>Diferencia</span><strong id="statDiff"></strong><span>puntos</span></div>
+        <div class="stat"><span>Aciertos A / B</span><strong id="statAccuracy"></strong><span>respuestas correctas</span></div>
+      </div>
+
+      <div class="row center">
+        <button class="secondary" id="rematchBtn">Jugar de nuevo</button>
+        <button class="ghost" id="homeBtn">Volver al inicio</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="modal" id="answerModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <h2 id="modalTeamName"></h2>
+        <div class="small">Selecciona una respuesta. Quedará oculta hasta que cierre la ronda.</div>
+      </div>
+      <button class="ghost" id="closeModal">Cerrar</button>
+    </div>
+    <div class="small" id="modalQuestion"></div>
+    <div class="choice-list" id="modalChoices"></div>
+    <div id="modalError" class="error"></div>
+    <button class="primary" id="confirmAnswer">Confirmar respuesta</button>
+  </div>
+</div>
+
+<script>
+const ROUND_SECONDS=40;
+const ANGLE_PER_POINT=2.2;
+const MAX_ANGLE=12;
+
+/* 24 preguntas cerradas del banco. Todas valen 1 punto si son correctas. */
+const QUESTIONS=[
+{id:1,categoria:"Imparcialidad",tipo:"Selección múltiple",pregunta:"Debes elegir a una persona para representar al equipo en un comité institucional.",opciones:[["A","La persona con quien tienes mejor relación."],["B","La persona que cumple mejor los criterios establecidos."],["C","La persona que más insiste."]],correcta:"B",feedback:"La imparcialidad exige aplicar criterios establecidos y no afinidades personales."},
+{id:2,categoria:"Imparcialidad",tipo:"Verdadero o Falso",pregunta:"La imparcialidad consiste en tomar decisiones sin dejarse influir por amistades o preferencias personales.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"La imparcialidad exige decidir con criterios objetivos y sin favoritismos."},
+{id:3,categoria:"Imparcialidad",tipo:"Selección múltiple",pregunta:"¿Cuál de las siguientes conductas fortalece la imparcialidad?",opciones:[["A","Escuchar todas las versiones."],["B","Tomar partido desde el inicio."],["C","Decidir por afinidad."]],correcta:"A",feedback:"Escuchar distintas versiones antes de decidir reduce sesgos y favorece decisiones más objetivas."},
+{id:4,categoria:"Imparcialidad",tipo:"Verdadero o Falso",pregunta:"Ser imparcial significa ignorar la información disponible.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"F",feedback:"Ser imparcial significa analizar la información sin favoritismos, no ignorarla."},
+
+{id:5,categoria:"Equidad",tipo:"Selección múltiple",pregunta:"La equidad consiste en:",opciones:[["A","Dar exactamente lo mismo a todas las personas."],["B","Reconocer las diferencias y brindar oportunidades justas."],["C","Favorecer a quienes más lo solicitan."]],correcta:"B",feedback:"La equidad reconoce diferencias relevantes y busca oportunidades justas."},
+{id:6,categoria:"Equidad",tipo:"Verdadero o Falso",pregunta:"Equidad e igualdad son exactamente lo mismo.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"F",feedback:"La equidad considera diferencias y barreras; no siempre implica dar exactamente lo mismo."},
+{id:7,categoria:"Equidad",tipo:"Selección múltiple",pregunta:"¿Cuál es un ejemplo de equidad?",opciones:[["A","Ignorar las necesidades particulares."],["B","Ofrecer apoyos según las necesidades."],["C","Aplicar la misma solución en todos los casos."]],correcta:"B",feedback:"La equidad puede requerir apoyos diferenciados según las necesidades."},
+{id:8,categoria:"Equidad",tipo:"Verdadero o Falso",pregunta:"La equidad busca reducir barreras para que las personas tengan oportunidades justas.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"Reducir barreras es una forma central de promover oportunidades justas."},
+
+{id:9,categoria:"Transparencia",tipo:"Selección múltiple",pregunta:"Una decisión transparente es aquella que:",opciones:[["A","Se comunica claramente y tiene fundamentos."],["B","Se mantiene reservada sin explicación."],["C","Se informa únicamente a algunas personas."]],correcta:"A",feedback:"La transparencia permite conocer y comprender los fundamentos de las decisiones."},
+{id:10,categoria:"Transparencia",tipo:"Verdadero o Falso",pregunta:"La transparencia fortalece la confianza.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"La claridad y el acceso a información relevante fortalecen la confianza."},
+{id:11,categoria:"Transparencia",tipo:"Selección múltiple",pregunta:"¿Qué práctica promueve la transparencia?",opciones:[["A","Compartir información clara y oportuna."],["B","Ocultar información relevante."],["C","Evitar responder preguntas."]],correcta:"A",feedback:"La información clara y oportuna reduce incertidumbre y facilita comprender las decisiones."},
+{id:12,categoria:"Transparencia",tipo:"Verdadero o Falso",pregunta:"La falta de información puede generar rumores.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"La falta de información aumenta la incertidumbre y puede facilitar rumores."},
+
+{id:13,categoria:"Toma de decisiones",tipo:"Selección múltiple",pregunta:"Una decisión justa debe basarse en:",opciones:[["A","Evidencias y criterios."],["B","Rumores."],["C","Preferencias personales."]],correcta:"A",feedback:"Las decisiones justas requieren fundamentos verificables y criterios claros."},
+{id:14,categoria:"Toma de decisiones",tipo:"Verdadero o Falso",pregunta:"Las decisiones apresuradas siempre son las mejores.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"F",feedback:"La rapidez no garantiza calidad; decidir bien requiere información suficiente."},
+{id:15,categoria:"Toma de decisiones",tipo:"Selección múltiple",pregunta:"¿Qué fortalece una buena decisión?",opciones:[["A","Escuchar diferentes perspectivas."],["B","Ignorar información relevante."],["C","Actuar por impulso."]],correcta:"A",feedback:"Escuchar diferentes perspectivas ayuda a identificar sesgos, riesgos e información relevante."},
+{id:16,categoria:"Toma de decisiones",tipo:"Verdadero o Falso",pregunta:"Escuchar diferentes puntos de vista ayuda a tomar decisiones más justas.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"Considerar diferentes perspectivas puede mejorar la imparcialidad y la calidad de una decisión."},
+
+{id:17,categoria:"Aplicación de normas",tipo:"Selección múltiple",pregunta:"Las normas deben aplicarse:",opciones:[["A","De manera coherente para todos."],["B","Según las amistades."],["C","Según las preferencias del líder."]],correcta:"A",feedback:"La aplicación coherente de normas reduce arbitrariedades y favoritismos."},
+{id:18,categoria:"Aplicación de normas",tipo:"Verdadero o Falso",pregunta:"Aplicar las normas de manera consistente fortalece la confianza.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"La consistencia permite anticipar cómo se aplicarán las reglas y fortalece la confianza."},
+{id:19,categoria:"Aplicación de normas",tipo:"Selección múltiple",pregunta:"¿Qué afecta la credibilidad institucional?",opciones:[["A","Aplicar reglas de manera arbitraria."],["B","Aplicar criterios claros."],["C","Comunicar las decisiones."]],correcta:"A",feedback:"La arbitrariedad deteriora la percepción de justicia y la credibilidad institucional."},
+{id:20,categoria:"Aplicación de normas",tipo:"Verdadero o Falso",pregunta:"Las excepciones siempre son injustas.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"F",feedback:"Una excepción puede ser legítima si está justificada y se aplica con criterios objetivos."},
+
+{id:21,categoria:"Integridad en acción",tipo:"Selección múltiple",pregunta:"Actuar con integridad significa:",opciones:[["A","Hacer lo correcto incluso cuando nadie observa."],["B","Actuar según la conveniencia."],["C","Buscar beneficios personales."]],correcta:"A",feedback:"La integridad se refleja en comportamientos coherentes con los valores públicos incluso sin supervisión."},
+{id:22,categoria:"Integridad en acción",tipo:"Verdadero o Falso",pregunta:"La integridad se demuestra en las acciones cotidianas.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"La integridad se construye mediante decisiones y comportamientos diarios."},
+{id:23,categoria:"Integridad en acción",tipo:"Selección múltiple",pregunta:"¿Cuál de estas acciones refleja integridad?",opciones:[["A","Declarar un conflicto de interés."],["B","Ocultarlo."],["C","Ignorarlo."]],correcta:"A",feedback:"Declarar un posible conflicto permite gestionarlo y proteger la objetividad de la actuación."},
+{id:24,categoria:"Integridad en acción",tipo:"Verdadero o Falso",pregunta:"La confianza se construye a partir de comportamientos coherentes.",opciones:[["V","Verdadero"],["F","Falso"]],correcta:"V",feedback:"La coherencia sostenida entre valores, decisiones y comportamientos fortalece la confianza."}
+];
+
+const state={
+  nameA:"",nameB:"",freeMode:false,targetRounds:1,queue:[],index:0,
+  scoreA:0,scoreB:0,correctA:0,correctB:0,
+  answerA:null,answerB:null,confirmedA:false,confirmedB:false,
+  closed:false,remaining:ROUND_SECONDS,interval:null,modalTeam:null,modalSelection:null
+};
+
+const $=s=>document.querySelector(s);
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+function show(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));$(id).classList.add("active");window.scrollTo(0,0)}
+function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
+function q(){return state.queue[state.index]}
+
+const roundCount=$("#roundCount");
+for(let i=1;i<=24;i++){const o=document.createElement("option");o.value=i;o.textContent=i+" pregunta"+(i>1?"s":"");if(i===8)o.selected=true;roundCount.appendChild(o)}
+
+$("#startBtn").onclick=()=>show("#setup");
+$("#backBtn").onclick=()=>show("#home");
+$("#freeMode").onchange=e=>roundCount.disabled=e.target.checked;
+
+$("#beginBtn").onclick=()=>{
+  const a=$("#nameA").value.trim(),b=$("#nameB").value.trim();
+  if(!a||!b){$("#setupError").textContent="Escribe un nombre para ambos participantes o equipos.";return}
+  $("#setupError").textContent="";
+  Object.assign(state,{
+    nameA:a,nameB:b,freeMode:$("#freeMode").checked,
+    targetRounds:$("#freeMode").checked?24:Number(roundCount.value),
+    queue:[],index:0,scoreA:0,scoreB:0,correctA:0,correctB:0
+  });
+  state.queue=shuffle(QUESTIONS).slice(0,state.targetRounds);
+  show("#game");startRound();
+};
+
+function startRound(){
+  clearInterval(state.interval);
+  state.answerA=state.answerB=null;
+  state.confirmedA=state.confirmedB=false;
+  state.closed=false;state.remaining=ROUND_SECONDS;
+  const cur=q(); if(!cur){finishGame();return}
+
+  $("#scoreNameA").textContent=$("#panelNameA").textContent=$("#feedbackNameA").textContent=state.nameA;
+  $("#scoreNameB").textContent=$("#panelNameB").textContent=$("#feedbackNameB").textContent=state.nameB;
+  $("#scoreA").textContent=state.scoreA;$("#scoreB").textContent=state.scoreB;
+  $("#roundLabel").textContent="Reto "+(state.index+1);
+  $("#qCategory").textContent=cur.categoria;$("#qType").textContent=cur.tipo;
+  $("#qProgress").textContent=`Pregunta ${state.index+1} de ${state.targetRounds}`;
+  $("#questionText").textContent=cur.pregunta;
+  $("#optionsPreview").innerHTML=cur.opciones.map(o=>`<div class="preview-opt"><div class="letter">${o[0]}</div><div>${o[1]}</div></div>`).join("");
+  $("#statusA").textContent=$("#statusB").textContent="Respuesta pendiente.";
+  $("#statusA").classList.remove("confirmed");$("#statusB").classList.remove("confirmed");
+  $("#answerA").disabled=$("#answerB").disabled=false;
+  $("#feedback").classList.remove("show");$("#answerPanels").classList.remove("hidden");
+  $("#finishBtn").classList.toggle("hidden",!state.freeMode);
+  updateScale();updateTimer();
+  state.interval=setInterval(()=>{state.remaining--;updateTimer();if(state.remaining<=0)closeRound()},1000);
+}
+
+function updateTimer(){
+  $("#timerText").textContent=state.remaining;
+  $("#timerRing").style.setProperty("--p",(state.remaining/ROUND_SECONDS)*100);
+  $("#timerRing").classList.toggle("urgent",state.remaining<=10);
+}
+
+function openModal(team){
+  if(state.closed)return;
+  if((team==="A"&&state.confirmedA)||(team==="B"&&state.confirmedB))return;
+  state.modalTeam=team;state.modalSelection=null;
+  const cur=q();
+  $("#modalTeamName").textContent=team==="A"?state.nameA:state.nameB;
+  $("#modalQuestion").textContent=cur.pregunta;
+  $("#modalChoices").innerHTML=cur.opciones.map(o=>`<button class="choice" data-letter="${o[0]}"><div class="choice-letter">${o[0]}</div><div>${o[1]}</div></button>`).join("");
+  $("#modalError").textContent="";$("#answerModal").classList.add("show");
+  document.querySelectorAll(".choice").forEach(btn=>btn.onclick=()=>{
+    document.querySelectorAll(".choice").forEach(x=>x.classList.remove("selected"));
+    btn.classList.add("selected");state.modalSelection=btn.dataset.letter;
+  });
+}
+$("#answerA").onclick=()=>openModal("A");$("#answerB").onclick=()=>openModal("B");
+$("#closeModal").onclick=()=>$("#answerModal").classList.remove("show");
+$("#confirmAnswer").onclick=()=>{
+  if(!state.modalSelection){$("#modalError").textContent="Selecciona una respuesta.";return}
+  if(state.modalTeam==="A"){
+    state.answerA=state.modalSelection;state.confirmedA=true;$("#statusA").textContent="Respuesta registrada y oculta.";$("#statusA").classList.add("confirmed");$("#answerA").disabled=true;
+  }else{
+    state.answerB=state.modalSelection;state.confirmedB=true;$("#statusB").textContent="Respuesta registrada y oculta.";$("#statusB").classList.add("confirmed");$("#answerB").disabled=true;
+  }
+  $("#answerModal").classList.remove("show");
+  if(state.confirmedA&&state.confirmedB)closeRound();
+};
+
+function closeRound(){
+  if(state.closed)return;
+  state.closed=true;clearInterval(state.interval);state.remaining=Math.max(0,state.remaining);updateTimer();
+  const cur=q();
+  const ptsA=state.answerA===cur.correcta?1:0,ptsB=state.answerB===cur.correcta?1:0;
+  state.scoreA+=ptsA;state.scoreB+=ptsB;state.correctA+=ptsA;state.correctB+=ptsB;
+  $("#scoreA").textContent=state.scoreA;$("#scoreB").textContent=state.scoreB;
+  const correctText=cur.opciones.find(o=>o[0]===cur.correcta)[1];
+  $("#correctAnswer").textContent=`${cur.correcta} · ${correctText}`;
+  $("#feedbackA").textContent=state.answerA?`Eligió ${state.answerA} · ${ptsA?"+1 punto":"0 puntos"}`:"Sin respuesta · 0 puntos";
+  $("#feedbackB").textContent=state.answerB?`Eligió ${state.answerB} · ${ptsB?"+1 punto":"0 puntos"}`:"Sin respuesta · 0 puntos";
+  $("#feedbackText").textContent=cur.feedback;
+  $("#feedback").classList.add("show");$("#answerPanels").classList.add("hidden");updateScale();
+  const last=state.index>=state.queue.length-1;
+  $("#nextBtn").textContent=last?"Ver resultado final":"Siguiente reto";
+  if(last)$("#finishBtn").classList.add("hidden");
+}
+
+$("#nextBtn").onclick=()=>{if(!state.closed)return;if(state.index>=state.queue.length-1){finishGame();return}state.index++;startRound()};
+$("#finishBtn").onclick=()=>{if(state.closed)finishGame()};
+
+function angle(a,b){return clamp((a-b)*-ANGLE_PER_POINT,-MAX_ANGLE,MAX_ANGLE)}
+function updateScale(){
+  const diff=state.scoreA-state.scoreB;
+  $("#beam").style.transform=`translateX(-50%) rotate(${angle(state.scoreA,state.scoreB)}deg)`;
+  $("#panA").textContent=`${state.nameA} · ${state.scoreA}`;$("#panB").textContent=`${state.nameB} · ${state.scoreB}`;
+  $("#scaleDiff").textContent=diff===0?"Balanza equilibrada":`${Math.abs(diff)} punto${Math.abs(diff)!==1?"s":""} de diferencia · ventaja ${diff>0?state.nameA:state.nameB}`;
+}
+
+function finishGame(){
+  clearInterval(state.interval);show("#result");
+  const played=state.index+1,diff=state.scoreA-state.scoreB;
+  const accA=Math.round((state.correctA/played)*100),accB=Math.round((state.correctB/played)*100);
+  if(diff===0){$("#winnerText").textContent="La balanza quedó en equilibrio";$("#winnerSub").textContent=`${state.nameA} y ${state.nameB} terminaron con el mismo puntaje.`}
+  else{const w=diff>0?state.nameA:state.nameB;$("#winnerText").textContent=`Gana ${w}`;$("#winnerSub").textContent="La suma de sus respuestas correctas inclinó la balanza a su favor."}
+  $("#statNameA").textContent=state.nameA;$("#statNameB").textContent=state.nameB;
+  $("#statScoreA").textContent=state.scoreA;$("#statScoreB").textContent=state.scoreB;$("#statDiff").textContent=Math.abs(diff);
+  $("#statAccuracy").textContent=`${accA}% / ${accB}%`;
+  $("#finalPanA").textContent=`${state.nameA} · ${state.scoreA}`;$("#finalPanB").textContent=`${state.nameB} · ${state.scoreB}`;
+  $("#finalBeam").style.transform=`translateX(-50%) rotate(${angle(state.scoreA,state.scoreB)}deg)`;
+  $("#finalScaleDiff").textContent=diff===0?"Balanza equilibrada":`${Math.abs(diff)} punto${Math.abs(diff)!==1?"s":""} de diferencia`;
+}
+
+$("#rematchBtn").onclick=()=>show("#setup");
+$("#homeBtn").onclick=()=>{show("#home");$("#nameA").value=$("#nameB").value=""};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#answerModal").classList.remove("show")});
+</script>
+</body>
+</html>
